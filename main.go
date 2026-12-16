@@ -14,7 +14,6 @@ import (
 
 const version = "1.0.0"
 
-// Форматування годин у дні та години.
 func formatTime(hours int) string {
 	days := hours / 24
 	remHours := hours % 24
@@ -29,7 +28,6 @@ func formatTime(hours int) string {
 	return fmt.Sprintf("%d год", hours)
 }
 
-// Загальна довідка.
 func printHelp(out io.Writer) {
 	fmt.Fprintln(out, "Launch Intervals Analyzer")
 	fmt.Fprintln(out, "Варіант 29. Інтервали між космічними запусками")
@@ -46,7 +44,6 @@ func printHelp(out io.Writer) {
 	fmt.Fprintln(out, "  go run . -- analyze -h")
 }
 
-// Довідка підкоманди analyze.
 func printAnalyzeHelp(out io.Writer) {
 	fmt.Fprintln(out, "Підкоманда analyze")
 	fmt.Fprintln(out)
@@ -59,14 +56,12 @@ func printAnalyzeHelp(out io.Writer) {
 	fmt.Fprintln(out, "  go run . -- analyze --count 20 --subject SpaceX --seed 42")
 }
 
-// Тип функції генерації даних.
 type generatorFunc func(
 	count int,
 	provider string,
 	seed *int64,
 ) ([]int, error)
 
-// Виклик навчального генератора.
 func generateData(count int, provider string, seed *int64) ([]int, error) {
 	if seed != nil {
 		return launchintervals.GenerateWithSeed(count, provider, *seed)
@@ -75,7 +70,6 @@ func generateData(count int, provider string, seed *int64) ([]int, error) {
 	return launchintervals.Generate(count, provider)
 }
 
-// Виведення результатів аналізу.
 func printReport(
 	out io.Writer,
 	provider string,
@@ -140,7 +134,6 @@ func printReport(
 		report.Categories.Long)
 }
 
-// Реалізація підкоманди analyze.
 func runAnalyze(
 	args []string,
 	stdout io.Writer,
@@ -155,7 +148,6 @@ func runAnalyze(
 	subject := fs.String("subject", "", "Оператор запусків")
 	seed := fs.Int64("seed", 0, "Початкове значення генератора")
 
-	// Опрацювання прапорців.
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) && len(args) == 1 {
 			printAnalyzeHelp(stdout)
@@ -166,13 +158,11 @@ func runAnalyze(
 		return 2
 	}
 
-	// Перевірка зайвих аргументів.
 	if fs.NArg() != 0 {
 		fmt.Fprintln(stderr, "Помилка: передано зайві аргументи")
 		return 2
 	}
 
-	// Перевірка наявності прапорців.
 	provided := make(map[string]bool)
 
 	fs.Visit(func(f *flag.Flag) {
@@ -189,23 +179,19 @@ func runAnalyze(
 		return 2
 	}
 
-	// Видалення зайвих пробілів.
 	provider := strings.TrimSpace(*subject)
 
-	// Перевірка вхідних даних.
 	if err := analyzer.ValidateInput(*count, provider); err != nil {
 		fmt.Fprintln(stderr, "Помилка:", err)
 		return 2
 	}
 
-	// Визначення наявності seed.
 	var selectedSeed *int64
 
 	if provided["seed"] {
 		selectedSeed = seed
 	}
 
-	// Генерація даних.
 	values, err := generate(*count, provider, selectedSeed)
 
 	if err != nil {
@@ -213,7 +199,6 @@ func runAnalyze(
 		return 1
 	}
 
-	// Створення предметного набору.
 	series, err := analyzer.NewLaunchSeries(
 		provider,
 		*count,
@@ -225,7 +210,6 @@ func runAnalyze(
 		return 1
 	}
 
-	// Виконання аналізу.
 	report, err := series.Analyze()
 
 	if err != nil {
@@ -233,20 +217,17 @@ func runAnalyze(
 		return 1
 	}
 
-	// Виведення результатів.
 	printReport(stdout, provider, values, report)
 
 	return 0
 }
 
-// Вибір підкоманди.
 func run(
 	args []string,
 	stdout io.Writer,
 	stderr io.Writer,
 	generate generatorFunc,
 ) int {
-	// Обробка роздільника після go run .
 	if len(args) > 0 && args[0] == "--" {
 		args = args[1:]
 	}
