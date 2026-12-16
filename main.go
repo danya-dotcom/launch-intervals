@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/launchintervals"
@@ -51,9 +52,10 @@ func printAnalyzeHelp(out io.Writer) {
 	fmt.Fprintln(out, "  --count    Кількість інтервалів (5-100), обов'язковий")
 	fmt.Fprintln(out, "  --subject  Назва оператора запусків, обов'язковий")
 	fmt.Fprintln(out, "  --seed     Початкове значення генератора, необов'язковий")
+	fmt.Fprintln(out, "  --range    Межі аналізу min:max (1-720), необов'язковий")
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, "Приклад:")
-	fmt.Fprintln(out, "  go run . -- analyze --count 20 --subject SpaceX --seed 42")
+	fmt.Fprintln(out, "  go run . -- analyze --count 20 --subject SpaceX --seed 42 --range 10:100")
 }
 
 type generatorFunc func(
@@ -134,6 +136,22 @@ func printReport(
 		report.Categories.Long)
 }
 
+func parseRange(raw string) (int, int, error) {
+	parts := strings.Split(raw, ":")
+	if len(parts) != 2 {
+		return 0, 0, fmt.Errorf("--range має формат min:max")
+	}
+	min, errMin := strconv.Atoi(strings.TrimSpace(parts[0]))
+	max, errMax := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if errMin != nil || errMax != nil {
+		return 0, 0, fmt.Errorf("--range: обидві межі мають бути цілими числами")
+	}
+	if min < 1 || max > 720 || min > max {
+		return 0, 0, fmt.Errorf("--range: потрібно 1 <= min <= max <= 720")
+	}
+	return min, max, nil
+}
+
 func runAnalyze(
 	args []string,
 	stdout io.Writer,
@@ -147,6 +165,7 @@ func runAnalyze(
 	count := fs.Int("count", 0, "Кількість інтервалів")
 	subject := fs.String("subject", "", "Оператор запусків")
 	seed := fs.Int64("seed", 0, "Початкове значення генератора")
+	rangeArg := fs.String("range", "", "Межі аналізу min:max")
 
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) && len(args) == 1 {
@@ -186,6 +205,16 @@ func runAnalyze(
 		return 2
 	}
 
+	var rangeMin, rangeMax int
+	if provided["range"] {
+		var err error
+		rangeMin, rangeMax, err = parseRange(*rangeArg)
+		if err != nil {
+			fmt.Fprintln(stderr, "Помилка:", err)
+			return 2
+		}
+	}
+
 	var selectedSeed *int64
 
 	if provided["seed"] {
@@ -208,6 +237,25 @@ func runAnalyze(
 	if err != nil {
 		fmt.Fprintln(stderr, "Помилка даних:", err)
 		return 1
+	}
+
+	if provided["range"] {
+		selected, report, err := series.AnalyzeInRange(rangeMin, rangeMax)
+		if err != nil {
+			fmt.Fprintln(stderr, "Помилка аналізу:", err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "Діапазон аналізу: %d:%d год\n", rangeMin, rangeMax)
+		if len(selected) == 0 {
+			fmt.Fprintln(stdout, "У заданому діапазоні немає значень.")
+			return 0
+		}
+		filtered := make([]int, len(selected))
+		for i, value := range selected {
+			filtered[i] = int(value)
+		}
+		printReport(stdout, provider, filtered, report)
+		return 0
 	}
 
 	report, err := series.Analyze()
