@@ -217,6 +217,11 @@ func (s LaunchSeries) Analyze() (IntervalReport, error) {
 		return IntervalReport{}, err
 	}
 
+	return s.analyzeNonEmpty(), nil
+}
+
+// Обчислення звіту для непорожньої, уже перевіреної вибірки.
+func (s LaunchSeries) analyzeNonEmpty() IntervalReport {
 	min, max, sum, average := s.statistics()
 
 	return IntervalReport{
@@ -228,5 +233,25 @@ func (s LaunchSeries) Analyze() (IntervalReport, error) {
 		Categories:  s.categories(),
 		LoopRepeats: s.repeatsByLoops(),
 		MapRepeats:  s.repeatsByMap(),
-	}, nil
+	}
+}
+
+// AnalyzeInRange перевіряє вихідний набір і аналізує лише відібрані інтервали.
+func (s LaunchSeries) AnalyzeInRange(min, max int) ([]LaunchInterval, IntervalReport, error) {
+	if err := ValidateInput(len(s.values), s.provider); err != nil {
+		return nil, IntervalReport{}, err
+	}
+
+	selected, err := s.FindInRange(min, max)
+	if err != nil {
+		return nil, IntervalReport{}, err
+	}
+
+	if len(selected) == 0 {
+		return selected, IntervalReport{}, nil
+	}
+
+	// Локальна копія структури: початковий зріз не змінюється.
+	s.values = selected
+	return selected, s.analyzeNonEmpty(), nil
 }
