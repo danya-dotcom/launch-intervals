@@ -6,12 +6,15 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/launchintervals"
 	"github.com/danya-dotcom/launch-intervals/analyzer"
 	"github.com/danya-dotcom/launch-intervals/dataset"
+	htmlreport "github.com/danya-dotcom/launch-intervals/report"
 	"github.com/danya-dotcom/launch-intervals/storage"
 )
 
@@ -58,6 +61,7 @@ func printAnalyzeHelp(out io.Writer) {
 	fmt.Fprintln(out, "  --seed     Необов'язковий в online")
 	fmt.Fprintln(out, "  --save     Новий JSON-файл, лише online; перезапис заборонено")
 	fmt.Fprintln(out, "  --input    Лише offline, типово dataset.json")
+	fmt.Fprintln(out, "  --report   Новий HTML-файл в обох режимах; перезапис заборонено")
 	fmt.Fprintln(out, "В offline заборонені --count, --subject, --seed, --save.")
 	fmt.Fprintln(out, "  go run . -- analyze --count 20 --subject SpaceX --seed 42 --save dataset.json")
 	fmt.Fprintln(out, "  go run . -- analyze --mode offline")
@@ -154,6 +158,7 @@ func runAnalyze(args []string, stdout, stderr io.Writer, generate generatorFunc)
 	seed := fs.Int64("seed", 0, "Початкове значення генератора")
 	save := fs.String("save", "", "Новий JSON-файл")
 	input := fs.String("input", "dataset.json", "Вхідний JSON-файл")
+	reportPath := fs.String("report", "", "Новий HTML-файл")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) && len(args) == 1 {
 			printAnalyzeHelp(stdout)
@@ -172,9 +177,21 @@ func runAnalyze(args []string, stdout, stderr io.Writer, generate generatorFunc)
 		fmt.Fprintln(stderr, "Помилка: --mode має бути online або offline")
 		return 2
 	}
-	if (provided["save"] && strings.TrimSpace(*save) == "") || (provided["input"] && strings.TrimSpace(*input) == "") {
+	if (provided["save"] && strings.TrimSpace(*save) == "") || (provided["input"] && strings.TrimSpace(*input) == "") || (provided["report"] && strings.TrimSpace(*reportPath) == "") {
 		fmt.Fprintln(stderr, "Помилка: шлях не може бути порожнім")
 		return 2
+	}
+	if provided["save"] && provided["report"] {
+		a, e1 := outputPath(*save)
+		b, e2 := outputPath(*reportPath)
+		if e1 != nil || e2 != nil {
+			fmt.Fprintln(stderr, "Помилка шляху:", errors.Join(e1, e2))
+			return 2
+		}
+		if a == b || (runtime.GOOS == "windows" && strings.EqualFold(a, b)) {
+			fmt.Fprintln(stderr, "Помилка: --save і --report мають різні шляхи")
+			return 2
+		}
 	}
 	var data dataset.Dataset
 	if *mode == "online" {
@@ -233,14 +250,33 @@ func runAnalyze(args []string, stdout, stderr io.Writer, generate generatorFunc)
 		fmt.Fprintln(stderr, "Помилка аналізу:", err)
 		return 1
 	}
+	var jsonBytes, htmlBytes []byte
 	if provided["save"] {
-		content, err := dataset.Encode(data)
+		jsonBytes, err = dataset.Encode(data)
 		if err != nil {
 			fmt.Fprintln(stderr, "Помилка JSON:", err)
 			return 1
 		}
-		if err := storage.WriteNew(*save, content); err != nil {
+	}
+	if provided["report"] {
+		htmlBytes, err = htmlreport.HTML(htmlreport.Build(data, report, *mode, time.Now()))
+		if err != nil {
+			fmt.Fprintln(stderr, "Помилка HTML:", err)
+			return 1
+		}
+	}
+	if provided["save"] {
+		if err := storage.WriteNew(*save, jsonBytes); err != nil {
 			fmt.Fprintln(stderr, "Помилка запису:", err)
+			return 1
+		}
+	}
+	if provided["report"] {
+		if err := storage.WriteNew(*reportPath, htmlBytes); err != nil {
+			fmt.Fprintln(stderr, "Помилка запису HTML:", err)
+			if provided["save"] {
+				fmt.Fprintln(stderr, "JSON уже збережено:", *save)
+			}
 			return 1
 		}
 	}
@@ -248,7 +284,21 @@ func runAnalyze(args []string, stdout, stderr io.Writer, generate generatorFunc)
 	if provided["save"] {
 		fmt.Fprintln(stdout, "JSON збережено:", *save)
 	}
+	if provided["report"] {
+		fmt.Fprintln(stdout, "HTML-звіт створено:", *reportPath)
+	}
 	return 0
+}
+
+func outputPath(path string) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	if dir, err := filepath.EvalSymlinks(filepath.Dir(abs)); err == nil {
+		abs = filepath.Join(dir, filepath.Base(abs))
+	}
+	return abs, nil
 }
 
 // Вибір підкоманди.

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Звіт про інтервали між космічними запусками</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172b40;font:16px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:24px}header{background:#183751;color:white;padding:24px;border-radius:10px}h1{font-size:clamp(1.5rem,4vw,2rem);line-height:1.2;margin:0 0 12px}h2{font-size:1.25rem;margin:0 0 12px}section{background:white;border:1px solid #cbd5e1;border-radius:10px;padding:20px;margin-top:18px}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:0}dt{color:#475569;font-size:.9rem}dd{margin:0;overflow-wrap:anywhere;font-weight:600}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}.stat{border:1px solid #cbd5e1;border-radius:8px;padding:12px}.stat span{display:block;color:#475569;font-size:.9rem}.stat strong{font-size:1.5rem}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:9px 12px;text-align:left;border-bottom:1px solid #cbd5e1}th{background:#e6eef5}tbody tr:nth-child(even){background:#f8fafc}.note{color:#475569;font-size:.9rem} @media(max-width:500px){main{padding:12px}section,header{padding:14px}th,td{padding:8px}}
+</style>
+</head>
+<body><main>
+<header><h1>Інтервали між космічними запусками</h1><p>Аналітичний звіт · Варіант {{.Variant}}</p></header>
+<section><h2>Відомості про набір</h2><dl>
+<div><dt>Оператор запусків</dt><dd>{{.Subject}}</dd></div>
+<div><dt>Походження набору</dt><dd>{{.Source}}</dd></div>
+<div><dt>Режим запуску</dt><dd>{{.Mode}}</dd></div>
+<div><dt>Час отримання</dt><dd>{{.ObservedAt}}</dd></div>
+<div><dt>Час створення звіту</dt><dd>{{.GeneratedAt}}</dd></div>
+<div><dt>Seed</dt><dd>{{.Seed}}</dd></div>
+</dl></section>
+<section><h2>Основні показники</h2><div class="stats">
+<div class="stat"><span>Кількість</span><strong>{{.Count}}</strong></div>
+<div class="stat"><span>Сума, {{.Unit}}</span><strong>{{.Sum}}</strong></div>
+<div class="stat"><span>Мінімум, {{.Unit}}</span><strong>{{.Min}}</strong></div>
+<div class="stat"><span>Максимум, {{.Unit}}</span><strong>{{.Max}}</strong></div>
+<div class="stat"><span>Середнє, {{.Unit}}</span><strong>{{printf "%.2f" .Average}}</strong></div>
+</div><p class="note">Сума — сума всіх інтервалів; мінімум і максимум — крайні значення; середнє — сума, поділена на кількість. Середнє округлено лише для відображення до двох знаків після крапки.</p></section>
+<section><h2>Категорії інтервалів</h2><div class="table-wrap"><table><thead><tr><th scope="col">Категорія</th><th scope="col">Межі, год</th><th scope="col">Кількість</th></tr></thead><tbody>
+{{range .Categories}}<tr><td>{{.Name}}</td><td>{{.Bounds}}</td><td>{{.Count}}</td></tr>{{end}}
+</tbody></table></div></section>
+<section><h2>Повтори — вкладені цикли</h2>{{template "repeats" .LoopRepeats}}</section>
+<section><h2>Повтори — map</h2>{{template "repeats" .MapRepeats}}<p class="note">Показано значення з частотою понад один, у порядку зростання інтервалу.</p></section>
+<section><h2>Вихідні дані</h2><div class="table-wrap"><table><thead><tr><th scope="col">Позиція</th><th scope="col">Інтервал, год</th></tr></thead><tbody>
+{{range .Rows}}<tr><td>{{.Position}}</td><td>{{.Hours}}</td></tr>{{end}}
+</tbody></table></div><p class="note">Початковий порядок та повтори збережено.</p></section>
+</main></body></html>
+{{define "repeats"}}{{if .}}<div class="table-wrap"><table><thead><tr><th scope="col">Інтервал, год</th><th scope="col">Частота</th></tr></thead><tbody>{{range .}}<tr><td>{{.Value}}</td><td>{{.Count}}</td></tr>{{end}}</tbody></table></div>{{else}}<p>Повторів немає.</p>{{end}}{{end}}
