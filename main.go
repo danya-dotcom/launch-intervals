@@ -7,13 +7,17 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/compilyator/VNTU_GoLang/labs/Lab2Data/launchintervals"
 	"github.com/danya-dotcom/launch-intervals/analyzer"
+	"github.com/danya-dotcom/launch-intervals/dataset"
+	"github.com/danya-dotcom/launch-intervals/storage"
 )
 
 const version = "1.0.0"
 
+// Форматування годин у дні та години.
 func formatTime(hours int) string {
 	days := hours / 24
 	remHours := hours % 24
@@ -28,6 +32,7 @@ func formatTime(hours int) string {
 	return fmt.Sprintf("%d год", hours)
 }
 
+// Загальна довідка.
 func printHelp(out io.Writer) {
 	fmt.Fprintln(out, "Launch Intervals Analyzer")
 	fmt.Fprintln(out, "Варіант 29. Інтервали між космічними запусками")
@@ -44,24 +49,28 @@ func printHelp(out io.Writer) {
 	fmt.Fprintln(out, "  go run . -- analyze -h")
 }
 
+// Довідка підкоманди analyze.
 func printAnalyzeHelp(out io.Writer) {
 	fmt.Fprintln(out, "Підкоманда analyze")
-	fmt.Fprintln(out)
-	fmt.Fprintln(out, "Параметри:")
-	fmt.Fprintln(out, "  --count    Кількість інтервалів (5-100), обов'язковий")
-	fmt.Fprintln(out, "  --subject  Назва оператора запусків, обов'язковий")
-	fmt.Fprintln(out, "  --seed     Початкове значення генератора, необов'язковий")
-	fmt.Fprintln(out)
-	fmt.Fprintln(out, "Приклад:")
-	fmt.Fprintln(out, "  go run . -- analyze --count 20 --subject SpaceX --seed 42")
+	fmt.Fprintln(out, "  --mode     online (типово) або offline")
+	fmt.Fprintln(out, "  --count    5-100, обов'язковий в online")
+	fmt.Fprintln(out, "  --subject  Оператор запусків, обов'язковий в online")
+	fmt.Fprintln(out, "  --seed     Необов'язковий в online")
+	fmt.Fprintln(out, "  --save     Новий JSON-файл, лише online; перезапис заборонено")
+	fmt.Fprintln(out, "  --input    Лише offline, типово dataset.json")
+	fmt.Fprintln(out, "В offline заборонені --count, --subject, --seed, --save.")
+	fmt.Fprintln(out, "  go run . -- analyze --count 20 --subject SpaceX --seed 42 --save dataset.json")
+	fmt.Fprintln(out, "  go run . -- analyze --mode offline")
 }
 
+// Тип функції генерації даних.
 type generatorFunc func(
 	count int,
 	provider string,
 	seed *int64,
 ) ([]int, error)
 
+// Виклик навчального генератора.
 func generateData(count int, provider string, seed *int64) ([]int, error) {
 	if seed != nil {
 		return launchintervals.GenerateWithSeed(count, provider, *seed)
@@ -70,6 +79,7 @@ func generateData(count int, provider string, seed *int64) ([]int, error) {
 	return launchintervals.Generate(count, provider)
 }
 
+// Виведення результатів аналізу.
 func printReport(
 	out io.Writer,
 	provider string,
@@ -134,100 +144,121 @@ func printReport(
 		report.Categories.Long)
 }
 
-func runAnalyze(
-	args []string,
-	stdout io.Writer,
-	stderr io.Writer,
-	generate generatorFunc,
-) int {
+// Реалізація підкоманди analyze.
+func runAnalyze(args []string, stdout, stderr io.Writer, generate generatorFunc) int {
 	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
-
 	fs.SetOutput(io.Discard)
-
+	mode := fs.String("mode", "online", "Режим роботи")
 	count := fs.Int("count", 0, "Кількість інтервалів")
 	subject := fs.String("subject", "", "Оператор запусків")
 	seed := fs.Int64("seed", 0, "Початкове значення генератора")
-
+	save := fs.String("save", "", "Новий JSON-файл")
+	input := fs.String("input", "dataset.json", "Вхідний JSON-файл")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) && len(args) == 1 {
 			printAnalyzeHelp(stdout)
 			return 0
 		}
-
 		fmt.Fprintln(stderr, "Помилка аргументів:", err)
 		return 2
 	}
-
 	if fs.NArg() != 0 {
 		fmt.Fprintln(stderr, "Помилка: передано зайві аргументи")
 		return 2
 	}
-
 	provided := make(map[string]bool)
-
-	fs.Visit(func(f *flag.Flag) {
-		provided[f.Name] = true
-	})
-
-	if !provided["count"] {
-		fmt.Fprintln(stderr, "Помилка: відсутній обов'язковий --count")
+	fs.Visit(func(f *flag.Flag) { provided[f.Name] = true })
+	if *mode != "online" && *mode != "offline" {
+		fmt.Fprintln(stderr, "Помилка: --mode має бути online або offline")
 		return 2
 	}
-
-	if !provided["subject"] {
-		fmt.Fprintln(stderr, "Помилка: відсутній обов'язковий --subject")
+	if (provided["save"] && strings.TrimSpace(*save) == "") || (provided["input"] && strings.TrimSpace(*input) == "") {
+		fmt.Fprintln(stderr, "Помилка: шлях не може бути порожнім")
 		return 2
 	}
-
-	provider := strings.TrimSpace(*subject)
-
-	if err := analyzer.ValidateInput(*count, provider); err != nil {
-		fmt.Fprintln(stderr, "Помилка:", err)
-		return 2
+	var data dataset.Dataset
+	if *mode == "online" {
+		if provided["input"] {
+			fmt.Fprintln(stderr, "Помилка: --input дозволений лише в offline")
+			return 2
+		}
+		if !provided["count"] {
+			fmt.Fprintln(stderr, "Помилка: відсутній обов'язковий --count")
+			return 2
+		}
+		if !provided["subject"] {
+			fmt.Fprintln(stderr, "Помилка: відсутній обов'язковий --subject")
+			return 2
+		}
+		provider := strings.TrimSpace(*subject)
+		if err := analyzer.ValidateInput(*count, provider); err != nil {
+			fmt.Fprintln(stderr, "Помилка:", err)
+			return 2
+		}
+		var selectedSeed *int64
+		if provided["seed"] {
+			selectedSeed = seed
+		}
+		values, err := generate(*count, provider, selectedSeed)
+		if err != nil {
+			fmt.Fprintln(stderr, "Помилка генерації:", err)
+			return 1
+		}
+		if len(values) != *count {
+			fmt.Fprintln(stderr, "Помилка даних: неправильна кількість отриманих значень")
+			return 1
+		}
+		data = dataset.New(provider, values, selectedSeed, time.Now())
+	} else {
+		for _, name := range []string{"count", "subject", "seed", "save"} {
+			if provided[name] {
+				fmt.Fprintf(stderr, "Помилка: --%s заборонений в offline\n", name)
+				return 2
+			}
+		}
+		var err error
+		data, err = storage.ReadDataset(*input)
+		if err != nil {
+			fmt.Fprintln(stderr, "Помилка читання:", err)
+			return 1
+		}
 	}
-
-	var selectedSeed *int64
-
-	if provided["seed"] {
-		selectedSeed = seed
-	}
-
-	values, err := generate(*count, provider, selectedSeed)
-
-	if err != nil {
-		fmt.Fprintln(stderr, "Помилка генерації:", err)
-		return 1
-	}
-
-	series, err := analyzer.NewLaunchSeries(
-		provider,
-		*count,
-		values,
-	)
-
+	series, err := data.Series()
 	if err != nil {
 		fmt.Fprintln(stderr, "Помилка даних:", err)
 		return 1
 	}
-
 	report, err := series.Analyze()
-
 	if err != nil {
 		fmt.Fprintln(stderr, "Помилка аналізу:", err)
 		return 1
 	}
-
-	printReport(stdout, provider, values, report)
-
+	if provided["save"] {
+		content, err := dataset.Encode(data)
+		if err != nil {
+			fmt.Fprintln(stderr, "Помилка JSON:", err)
+			return 1
+		}
+		if err := storage.WriteNew(*save, content); err != nil {
+			fmt.Fprintln(stderr, "Помилка запису:", err)
+			return 1
+		}
+	}
+	printReport(stdout, strings.TrimSpace(data.Subject), data.Values, report)
+	if provided["save"] {
+		fmt.Fprintln(stdout, "JSON збережено:", *save)
+	}
 	return 0
 }
 
+// Вибір підкоманди.
 func run(
 	args []string,
 	stdout io.Writer,
 	stderr io.Writer,
 	generate generatorFunc,
 ) int {
+	// Обробка роздільника після go run .
 	if len(args) > 0 && args[0] == "--" {
 		args = args[1:]
 	}
