@@ -25,7 +25,7 @@ func TestHTML(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := string(b)
-	for _, want := range []string{"74.40", "372", "&lt;script&gt;", "&lt;b&gt;Тест&lt;/b&gt;", "&amp;", "offline", "generator", "2026-12-17T12:00:00Z", "2026-12-17T13:00:00Z", "<td>Довгий</td><td>241–720</td><td>0</td>", "<td>24</td><td>2</td>", "<td>3</td><td>24</td>"} {
+	for _, want := range []string{"74.40", "372", "@media print", "Час отримання набору не змінюється під час офлайн-аналізу.", "&lt;script&gt;", "&lt;b&gt;Тест&lt;/b&gt;", "&amp;", "offline", "generator", "2026-12-17T12:00:00Z", "2026-12-17T13:00:00Z", "<td>Довгий</td><td>241–720</td><td>0</td>", "<td>24</td><td>2</td>", "<td>3</td><td>24</td>"} {
 		if !strings.Contains(h, want) {
 			t.Errorf("missing %q", want)
 		}
