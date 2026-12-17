@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Звіт про інтервали між космічними запусками</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172b40;font:16px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:24px}header{background:#183751;color:white;padding:24px;border-radius:10px}h1{font-size:clamp(1.5rem,4vw,2rem);line-height:1.2;margin:0 0 12px}h2{font-size:1.25rem;margin:0 0 12px}section{background:white;border:1px solid #cbd5e1;border-radius:10px;padding:20px;margin-top:18px}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:0}dt{color:#475569;font-size:.9rem}dd{margin:0;overflow-wrap:anywhere;font-weight:600}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}.stat{border:1px solid #cbd5e1;border-radius:8px;padding:12px}.stat span{display:block;color:#475569;font-size:.9rem}.stat strong{font-size:1.5rem}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:9px 12px;text-align:left;border-bottom:1px solid #cbd5e1}th{background:#e6eef5}tbody tr:nth-child(even){background:#f8fafc}.note{color:#475569;font-size:.9rem} @media(max-width:500px){main{padding:12px}section,header{padding:14px}th,td{padding:8px}}
+
+td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media print{body{background:white;color:#111}main{max-width:none;padding:0}header{background:white;color:#111;border:1px solid #777}section{border-radius:0;box-shadow:none;break-inside:auto}h2{break-after:avoid}.stat,tr{break-inside:avoid}thead{display:table-header-group}.table-wrap{overflow:visible}}
+</style>
+</head>
+<body><main>
+<header><h1>Інтервали між космічними запусками</h1><p>Аналітичний звіт · Варіант 29</p></header>
+<section><h2>Відомості про набір</h2><dl>
+<div><dt>Оператор запусків</dt><dd>SpaceX</dd></div>
+<div><dt>Походження набору</dt><dd>generator</dd></div>
+<div><dt>Режим запуску</dt><dd>offline</dd></div>
+<div><dt>Час отримання</dt><dd>2026-12-17T14:10:33&#43;02:00</dd></div>
+<div><dt>Час створення звіту</dt><dd>2026-12-17T22:37:20&#43;02:00</dd></div>
+<div><dt>Seed</dt><dd>42</dd></div>
+</dl><p class="note">Походження набору показує, як отримано первинні дані. Режим запуску показує, чи згенеровано їх зараз, чи прочитано з JSON. Час отримання набору не змінюється під час офлайн-аналізу.</p></section>
+<section><h2>Основні показники</h2><div class="stats">
+<div class="stat"><span>Кількість</span><strong>20</strong></div>
+<div class="stat"><span>Сума, год</span><strong>5782</strong></div>
+<div class="stat"><span>Мінімум, год</span><strong>6</strong></div>
+<div class="stat"><span>Максимум, год</span><strong>676</strong></div>
+<div class="stat"><span>Середнє, год</span><strong>289.10</strong></div>
+</div><p class="note">Сума — сума всіх інтервалів; мінімум і максимум — крайні значення; середнє — сума, поділена на кількість. Середнє округлено лише для відображення до двох знаків після крапки.</p></section>
+<section><h2>Категорії інтервалів</h2><div class="table-wrap"><table><thead><tr><th scope="col">Категорія</th><th scope="col">Межі, год</th><th scope="col">Кількість</th></tr></thead><tbody>
+<tr><td>Дуже короткий</td><td>1–12</td><td>1</td></tr><tr><td>Короткий</td><td>13–72</td><td>2</td></tr><tr><td>Середній</td><td>73–240</td><td>7</td></tr><tr><td>Довгий</td><td>241–720</td><td>10</td></tr>
+</tbody></table></div></section>
+<section><h2>Повтори — вкладені цикли</h2><div class="table-wrap"><table><thead><tr><th scope="col">Інтервал, год</th><th scope="col">Частота</th></tr></thead><tbody><tr><td>36</td><td>2</td></tr></tbody></table></div></section>
+<section><h2>Повтори — map</h2><div class="table-wrap"><table><thead><tr><th scope="col">Інтервал, год</th><th scope="col">Частота</th></tr></thead><tbody><tr><td>36</td><td>2</td></tr></tbody></table></div><p class="note">Показано значення з частотою понад один, у порядку зростання інтервалу.</p></section>
+<section><h2>Вихідні дані</h2><div class="table-wrap"><table><thead><tr><th scope="col">Позиція</th><th scope="col">Інтервал, год</th></tr></thead><tbody>
+<tr><td>1</td><td>129</td></tr><tr><td>2</td><td>75</td></tr><tr><td>3</td><td>653</td></tr><tr><td>4</td><td>168</td></tr><tr><td>5</td><td>36</td></tr><tr><td>6</td><td>36</td></tr><tr><td>7</td><td>361</td></tr><tr><td>8</td><td>510</td></tr><tr><td>9</td><td>421</td></tr><tr><td>10</td><td>191</td></tr><tr><td>11</td><td>372</td></tr><tr><td>12</td><td>540</td></tr><tr><td>13</td><td>83</td></tr><tr><td>14</td><td>127</td></tr><tr><td>15</td><td>6</td></tr><tr><td>16</td><td>354</td></tr><tr><td>17</td><td>591</td></tr><tr><td>18</td><td>249</td></tr><tr><td>19</td><td>204</td></tr><tr><td>20</td><td>676</td></tr>
+</tbody></table></div><p class="note">Початковий порядок та повтори збережено.</p></section>
+</main></body></html>
+
