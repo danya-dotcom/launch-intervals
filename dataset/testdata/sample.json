@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "variant": 29,
+  "subject": "SpaceX",
+  "unit": "hours",
+  "source": "generator",
+  "observedAt": "2026-12-17T13:30:00+02:00",
+  "seed": 42,
+  "values": [12, 24, 24, 72, 240]
+}
