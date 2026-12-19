@@ -320,9 +320,10 @@ func run(
 	}
 
 	switch args[0] {
+	case "export-intervals":
+		return runExportIntervals(args[1:], stdout, stderr)
 	case "analyze":
 		return runAnalyze(args[1:], stdout, stderr, generate)
-
 	case "help":
 		if len(args) != 1 {
 			fmt.Fprintln(stderr, "Помилка: зайві аргументи help")
